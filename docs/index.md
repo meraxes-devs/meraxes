@@ -76,6 +76,7 @@ workflow
 outputs
 post-processing
 testing
+performance
 formulas/index
 references
 ```
