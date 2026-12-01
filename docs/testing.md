@@ -41,6 +41,7 @@ Without Criterion, only the two standalone drivers are built. Without Python, th
 | `test_star_forming_metallicity` | Birth-metallicity recording through star formation, feedback, mergers and snapshot reset. |
 | `test_agn_xray_heating` | GAL, Pop. III and AGN spectral normalization, and disabled-band boundaries. |
 | `test_xray_params` | Rejecting mixed metallicity/scatter parameters and accepting separate modes. |
+| `test_timing` | Charging wall-clock time to nested phases, and the per-snapshot timings file. |
 | `main_cooling`, `main_blackhole_feedback` | Standalone drivers that print the same quantities for given inputs. |
 
 `test_agn_xray_heating` checks that disabling AGN, or selecting soft AGN only,

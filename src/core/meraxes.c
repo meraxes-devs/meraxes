@@ -5,6 +5,7 @@
 #include "init.h"
 #include "interactive.h"
 #include "meraxes.h"
+#include "timing.h"
 #include "utils.h"
 
 int main(int argc, char** argv)
@@ -13,6 +14,7 @@ int main(int argc, char** argv)
   MPI_Comm_dup(MPI_COMM_WORLD, &run_globals.mpi_comm);
   MPI_Comm_rank(MPI_COMM_WORLD, &run_globals.mpi_rank);
   MPI_Comm_size(MPI_COMM_WORLD, &run_globals.mpi_size);
+  timing_start_run();
 
   // init mlog
   init_mlog(MPI_COMM_WORLD, stdout, stdout, stderr);

@@ -6,6 +6,7 @@
 #include "misc_tools.h"
 #include "read_grids.h"
 #include "reionization.h"
+#include "timing.h"
 #include <string.h>
 
 #if USE_MINI_HALOS
@@ -15,6 +16,8 @@
 
 void read_grid(const enum grid_prop property, const int snapshot, float* slab)
 {
+  // Charged to input wherever it is called from (the IGM calculation reads grids).
+  timing_push(TIMING_INPUT);
   // Read in the dark matter density grid
   switch (run_globals.params.TreesID) {
     case VELOCIRAPTOR_TREES:
@@ -28,6 +31,7 @@ void read_grid(const enum grid_prop property, const int snapshot, float* slab)
       mlog_error("Unrecognised input trees identifier (TreesID).");
       break;
   }
+  timing_pop();
 }
 
 double calc_resample_factor(int n_cell[3])
