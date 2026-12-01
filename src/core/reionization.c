@@ -16,6 +16,7 @@
 #include "misc_tools.h"
 #include "read_grids.h"
 #include "reionization.h"
+#include "timing.h"
 #include "virial_properties.h"
 #if USE_STOCHASTICITY
 #include "Stochasticity.h"
@@ -389,6 +390,7 @@ void call_find_HII_bubbles(int snapshot, int nout_gals, timer_info* timer)
 
     // save the grids prior to doing FFTs to avoid precision loss and aliasing etc.
     // NOTE: I dont think we are reusing them...
+    timing_push(TIMING_OUTPUT);
     if (!run_globals.params.FlagMCMC) {
       for (int i_out = 0; i_out < run_globals.NOutputSnaps; i_out++)
         if (snapshot == run_globals.ListOutputSnaps[i_out] && run_globals.params.Flag_OutputGrids) {
@@ -400,6 +402,7 @@ void call_find_HII_bubbles(int snapshot, int nout_gals, timer_info* timer)
         H5Fclose(file_id);
       }
     }
+    timing_pop();
   }
 
   mlog("...done", MLOG_CLOSE);
@@ -478,6 +481,7 @@ void call_ComputeTs(int snapshot, int nout_gals, timer_info* timer)
   }
 
   // save the grids prior to doing FFTs to avoid precision loss and aliasing etc.
+  timing_push(TIMING_OUTPUT);
   if (!run_globals.params.FlagMCMC) {
     for (int i_out = 0; i_out < run_globals.NOutputSnaps; i_out++)
       if (snapshot == run_globals.ListOutputSnaps[i_out]) {
@@ -490,6 +494,7 @@ void call_ComputeTs(int snapshot, int nout_gals, timer_info* timer)
       H5Fclose(file_id);
     }
   }
+  timing_pop();
 
   mlog("...done", MLOG_CLOSE);
 

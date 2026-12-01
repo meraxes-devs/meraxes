@@ -21,6 +21,7 @@ For a selected output at snapshot 10, the files are:
 | `output/meraxes_0.hdf5`, `output/meraxes_1.hdf5`, … | One catalogue file per MPI rank, containing galaxy records and merger indices. Rank 0 also holds global distribution functions. |
 | `output/meraxes_grids_10.hdf5` | Snapshot 10 source, ionization, thermal, 21-cm, and optional LW products; written collectively. |
 | `output/meraxes_metal_grids_10.hdf5` | Snapshot 10 metal-enrichment grids when mini-halo and metal-evolution physics are enabled. |
+| `output/meraxes_timings.txt` | Wall-clock time of every snapshot by phase; see [Timings](#timings). |
 
 The corresponding group in `meraxes.hdf5` is `Snap010`. For example,
 `Snap010/Core0/Galaxies` opens `Snap010/Galaxies` in `meraxes_0.hdf5`, while
@@ -35,6 +36,35 @@ The master links selected output snapshots; intermediate grid files may also hol
 | `MetalGrids` | External group link | Optional metal-grid file. |
 | `HMF`, `SMF`, luminosity functions | External dataset links | Global distributions stored in the rank-0 file. |
 | Attributes | Snapshot metadata | `NGalaxies`, `Redshift`, `LTTime`. |
+
+### Timings
+
+Rank 0 writes `<FileNameGalaxies>_timings.txt` in `OutputDir` as the run goes, one row per
+snapshot. Each row gives the wall-clock seconds spent in every phase, as the maximum and the
+mean over the MPI ranks:
+
+| Phase | Work |
+| --- | --- |
+| `input` | Reading the merger trees and the density and velocity grids. |
+| `galaxies` | Matching galaxies to haloes and the galaxy physics. |
+| `igm` | Gridding the sources, ionization, heating, 21-cm statistics and light-cones, and returning the feedback fields to the galaxies. |
+| `output` | Writing galaxy catalogues and grids. |
+| `wait` | Waiting for the slowest rank at the end of each phase, i.e. load imbalance. |
+| `other` | Everything else. |
+
+`total` is each rank's whole snapshot. Time is charged to the innermost phase, so reading or
+saving a grid inside the IGM calculation counts as `input` or `output`. The header gives the
+setup time before the first snapshot; the last lines give the per-snapshot values summed over
+the run and the time spent closing files and writing the master file. The same summary is
+printed at the end of the log. Runs driven as a library for parameter inference (`FlagMCMC`)
+record no timings.
+
+```python
+import numpy as np
+
+t = np.genfromtxt("output/meraxes_timings.txt", names=True)
+print(t["snapshot"], t["galaxies_max"], t["igm_max"])
+```
 
 ### Metadata and units
 
