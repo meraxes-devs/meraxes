@@ -18,6 +18,7 @@
 #include "virial_properties.h"
 #endif
 #include "save.h"
+#include "timing.h"
 #include "tree_flags.h"
 
 static inline bool check_if_valid_host(halo_t* halo)
@@ -76,9 +77,7 @@ void dracarys()
     prep_hdf5_file();
   }
 
-  // Initialize timer
-  timer_info timer;
-  timer_start(&timer);
+  timing_begin_loop();
 
   // Loop through each snapshot
   for (int snapshot = 0; snapshot <= last_snap; snapshot++) {
@@ -91,6 +90,9 @@ void dracarys()
     int gal_counter_Pop2 = 0;     // Newly formed Pop2 Gal
     int gal_counter_enriched = 0; // Enriched but they could be still Pop3
 #endif
+
+    // Time not charged to one of the phases below counts as TIMING_OTHER.
+    timing_push(TIMING_OTHER);
 
     mlog("", MLOG_MESG);
     mlog("===============================================================", MLOG_MESG);
@@ -106,11 +108,14 @@ void dracarys()
     else
       i_snap = 0;
 
+    timing_push(TIMING_INPUT);
     trees_info = read_halos(snapshot,
                             &(snapshot_halo[i_snap]),
                             &(snapshot_fof_group[i_snap]),
                             &(snapshot_index_lookup[i_snap]),
                             snapshot_trees_info);
+    timing_pop();
+    timing_sync();
 
     log_memory_usage("after read_halos", snapshot, NGal);
 
@@ -120,6 +125,9 @@ void dracarys()
     index_lookup = snapshot_index_lookup[i_snap];
 
     mlog("Processing snapshot %d (z = %.2f)...", MLOG_OPEN | MLOG_TIMERSTART, snapshot, run_globals.ZZ[snapshot]);
+
+    // Matching galaxies to this snapshot's haloes is part of the galaxy work.
+    timing_push(TIMING_GALAXIES);
 
     // Calculate the critical halo mass for cooling
     if ((run_globals.params.Flag_PatchyReion) && (run_globals.params.ReionUVBFlag)) {
@@ -311,7 +319,11 @@ void dracarys()
 #ifdef DEBUG
     check_counts(fof_group, NGal, trees_info.n_fof_groups);
 #endif
+    timing_pop();
+    timing_sync();
 
+    // Returning the IGM's feedback fields to the galaxies is part of the IGM work.
+    timing_push(TIMING_IGM);
     if (run_globals.params.Flag_PatchyReion) {
       int ngals_in_slabs = map_galaxies_to_slabs(NGal);
       if (run_globals.params.ReionUVBFlag) {
@@ -338,8 +350,10 @@ void dracarys()
       }
     }
 #endif
+    timing_pop();
 
     // Do the physics
+    timing_push(TIMING_GALAXIES);
     if (NGal > 0)
 #if USE_MINI_HALOS
       nout_gals = evolve_galaxies(fof_group,
@@ -355,11 +369,17 @@ void dracarys()
     else
       nout_gals = 0;
 
+    timing_pop();
+    timing_sync();
+
     log_memory_usage("after evolve_galaxies", snapshot, NGal);
 
     // Add the ghost galaxies into the nout_gals count
     nout_gals += ghost_counter;
 
+    // The IGM: source grids, ionization, heating and 21-cm statistics. Reading and saving
+    // grids inside these calls is charged to input and output.
+    timing_push(TIMING_IGM);
     if (run_globals.params.Flag_PatchyReion) {
 
       if (check_if_reionization_ongoing(snapshot)) {
@@ -367,7 +387,7 @@ void dracarys()
           // We are decoupled, so no need to run 21cmFAST unless we are ouputing this snapshot
           for (int i_out = 0; i_out < NOutputSnaps; i_out++) {
             if (snapshot == run_globals.ListOutputSnaps[i_out]) {
-              call_find_HII_bubbles(snapshot, nout_gals, &timer);
+              call_find_HII_bubbles(snapshot, nout_gals);
 
               if (run_globals.params.Flag_Compute21cmBrightTemp) {
                 ComputeBrightnessTemperatureBox(snapshot);
@@ -381,10 +401,10 @@ void dracarys()
         } else {
 
           if (run_globals.params.Flag_IncludeSpinTemp) {
-            call_ComputeTs(snapshot, nout_gals, &timer);
+            call_ComputeTs(snapshot, nout_gals);
           }
 
-          call_find_HII_bubbles(snapshot, nout_gals, &timer);
+          call_find_HII_bubbles(snapshot, nout_gals);
 
           if (run_globals.params.Flag_Compute21cmBrightTemp) {
             ComputeBrightnessTemperatureBox(snapshot);
@@ -415,13 +435,17 @@ void dracarys()
 
       for (int i_out = 0; i_out < NOutputSnaps; i_out++)
         if (snapshot == run_globals.ListOutputSnaps[i_out]) {
+          timing_push(TIMING_OUTPUT);
           save_metal_input_grids(snapshot);
+          timing_pop();
           flag_output_metal = 1;
         }
 
       free(run_globals.metal_grids.galaxy_to_slab_map_metals);
     }
 #endif
+    timing_pop();
+    timing_sync();
 
 #ifdef DEBUG
     // print some statistics for this snapshot
@@ -448,6 +472,7 @@ void dracarys()
 
     flag_output = 0;
     // Write the results if this is a requested snapshot
+    timing_push(TIMING_OUTPUT);
     if (!run_globals.params.FlagMCMC) {
       for (int i_out = 0; i_out < NOutputSnaps; i_out++)
         if (snapshot == run_globals.ListOutputSnaps[i_out]) {
@@ -459,6 +484,8 @@ void dracarys()
           (run_globals.mpi_rank == 0))
         save_reion_output_attributes(snapshot);
     }
+    timing_pop();
+    timing_sync();
 
     // Update the LastIdentSnap values for non-ghosts
     gal = run_globals.FirstGal;
@@ -474,6 +501,9 @@ void dracarys()
 
     if (run_globals.params.FlagMCMC)
       meraxes_mhysa_hook(run_globals.mhysa_self, snapshot, nout_gals);
+
+    timing_pop();
+    timing_end_snapshot(snapshot);
 
     mlog("...done", MLOG_CLOSE | MLOG_TIMERSTOP);
   }
@@ -518,4 +548,6 @@ void dracarys()
   if (!run_globals.params.FlagMCMC)
     if (run_globals.mpi_rank == 0)
       create_master_file();
+
+  timing_end_loop();
 }

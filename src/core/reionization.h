@@ -5,7 +5,6 @@
 #include <stdbool.h>
 
 #include "meraxes.h"
-#include "utils.h"
 
 // Constants relevant for spin temperature (taken from 21cmFAST)
 #define SIGMA_HI (double)(6.3e-18) /* HI ionization  cross section at 13.6 eV in cm^-2 */
@@ -63,8 +62,8 @@ extern "C"
   void set_quasar_fobs(void);
   void set_ReionEfficiency(void);
   void assign_slabs(void);
-  void call_find_HII_bubbles(int snapshot, int nout_gals, timer_info* timer);
-  void call_ComputeTs(int snapshot, int nout_gals, timer_info* timer);
+  void call_find_HII_bubbles(int snapshot, int nout_gals);
+  void call_ComputeTs(int snapshot, int nout_gals);
   double integrate_tau_e_postEoR(double zmax);
   void init_reion_grids(void);
   void malloc_reionization_grids(void);

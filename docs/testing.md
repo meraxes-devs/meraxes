@@ -41,6 +41,7 @@ Without Criterion, only the two standalone drivers are built. Without Python, th
 | `test_star_forming_metallicity` | Per-event X-ray weights and [O III] luminosities from the star-forming gas metallicity through star formation, feedback, mergers and snapshot reset. |
 | `test_agn_xray_heating` | GAL, Pop. III and AGN spectral normalization, and disabled-band boundaries. |
 | `test_xray_params` | Rejecting mixed metallicity/scatter parameters and accepting separate modes. |
+| `test_timing` | Charging wall-clock time to nested phases, and the per-snapshot timings file. |
 | `main_cooling`, `main_blackhole_feedback` | Standalone drivers that print the same quantities for given inputs. |
 
 `test_agn_xray_heating` checks that disabling AGN, or selecting soft AGN only,
@@ -118,7 +119,7 @@ ASAN_OPTIONS=detect_leaks=0 ctest --test-dir build_xray_test_ON_OFF \
 The flag-off `xray` and `stochasticity` references and the deterministic
 `xray_metallicity` reference remain unchanged. Run strict comparisons before
 accepting changes to those references. See the
-[reference README](../src/tests/regression/reference/README.md) for provenance.
+[reference README](https://github.com/meraxes-devs/meraxes/blob/master/src/tests/regression/reference/README.md) for provenance.
 
 ## Regression tests
 
