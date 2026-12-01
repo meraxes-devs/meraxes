@@ -77,9 +77,6 @@ void dracarys()
     prep_hdf5_file();
   }
 
-  // Initialize timer
-  timer_info timer;
-  timer_start(&timer);
   timing_begin_loop();
 
   // Loop through each snapshot
@@ -390,7 +387,7 @@ void dracarys()
           // We are decoupled, so no need to run 21cmFAST unless we are ouputing this snapshot
           for (int i_out = 0; i_out < NOutputSnaps; i_out++) {
             if (snapshot == run_globals.ListOutputSnaps[i_out]) {
-              call_find_HII_bubbles(snapshot, nout_gals, &timer);
+              call_find_HII_bubbles(snapshot, nout_gals);
 
               if (run_globals.params.Flag_Compute21cmBrightTemp) {
                 ComputeBrightnessTemperatureBox(snapshot);
@@ -404,10 +401,10 @@ void dracarys()
         } else {
 
           if (run_globals.params.Flag_IncludeSpinTemp) {
-            call_ComputeTs(snapshot, nout_gals, &timer);
+            call_ComputeTs(snapshot, nout_gals);
           }
 
-          call_find_HII_bubbles(snapshot, nout_gals, &timer);
+          call_find_HII_bubbles(snapshot, nout_gals);
 
           if (run_globals.params.Flag_Compute21cmBrightTemp) {
             ComputeBrightnessTemperatureBox(snapshot);

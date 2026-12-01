@@ -9,7 +9,6 @@
 #include "meraxes.h"
 #include "misc_tools.h"
 #include "reionization.h"
-#include "utils.h"
 
 /*
  * This code is a re-write of the spin temperature calculation (Ts.c) within 21cmFAST.
@@ -1597,25 +1596,13 @@ void _ComputeTs(int snapshot)
 
 // This function makes sure that the right version of ComputeTs() gets called.
 // Note: Only the CPU version works for now
-void ComputeTs(int snapshot, timer_info* timer_total)
+void ComputeTs(int snapshot)
 {
-  // Call the version of ComputeTs we've been passed (and time it)
-  timer_info timer;
-  // double redshift = run_globals.ZZ[snapshot];
   // Run the Meraxes version of _ComputeTs()
   mlog("Calling pure-CPU version of ComputeTs() for snap=%d/z=%.2lf...",
        MLOG_OPEN | MLOG_TIMERSTART,
        snapshot,
        run_globals.ZZ[snapshot]);
-  timer_start(&timer);
   _ComputeTs(snapshot);
-  timer_stop(&timer);
-  timer_stop(timer_total);
-  timer_gpu += timer_delta(timer);
   mlog("...done", MLOG_CLOSE | MLOG_TIMERSTOP);
-  mlog("Total time spent in ComputeTs vs. total run time (snapshot %d ): %.2f of %.2f s",
-       MLOG_MESG,
-       snapshot,
-       timer_gpu,
-       timer_delta(*timer_total));
 }

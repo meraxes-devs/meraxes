@@ -9,7 +9,6 @@
 #include "misc_tools.h"
 #include "recombinations.h"
 #include "reionization.h"
-#include "utils.h"
 #include "virial_properties.h"
 
 /*
@@ -710,11 +709,9 @@ void _find_HII_bubbles(const int snapshot)
 }
 
 // This function makes sure that the right version of find_HII_bubbles() gets called.
-void find_HII_bubbles(int snapshot, timer_info* timer_total)
+void find_HII_bubbles(int snapshot)
 {
-  // Call the version of find_HII_bubbles we've been passed (and time it)
   double redshift = run_globals.ZZ[snapshot];
-  timer_info timer;
 #ifdef USE_CUDA
   mlog("Calling hybrid-GPU/FFTW version of find_HII_bubbles() for snap=%d/z=%.2lf...",
        MLOG_OPEN | MLOG_TIMERSTART,
@@ -722,8 +719,6 @@ void find_HII_bubbles(int snapshot, timer_info* timer_total)
        redshift);
 
   // Run the GPU version of _find_HII_bubbles()
-  timer_start(&timer);
-
   int flag_write_validation_data = false;
   _find_HII_bubbles_gpu(snapshot, flag_write_validation_data);
 #else
@@ -732,16 +727,7 @@ void find_HII_bubbles(int snapshot, timer_info* timer_total)
        MLOG_OPEN | MLOG_TIMERSTART,
        snapshot,
        redshift);
-  timer_start(&timer);
   _find_HII_bubbles(snapshot);
 #endif
-  timer_stop(&timer);
-  timer_stop(timer_total);
-  timer_gpu += timer_delta(timer);
   mlog("...done", MLOG_CLOSE | MLOG_TIMERSTOP);
-  mlog("Total time spent in find_HII_bubbles vs. total run time (snapshot %d ): %.2f of %.2f s",
-       MLOG_MESG,
-       snapshot,
-       timer_gpu,
-       timer_delta(*timer_total));
 }

@@ -6,7 +6,6 @@
 #include "interactive.h"
 #include "meraxes.h"
 #include "timing.h"
-#include "utils.h"
 
 int main(int argc, char** argv)
 {
