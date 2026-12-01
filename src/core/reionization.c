@@ -359,7 +359,7 @@ void assign_slabs()
   mlog("...done", MLOG_CLOSE);
 }
 
-void call_find_HII_bubbles(int snapshot, int nout_gals, timer_info* timer)
+void call_find_HII_bubbles(int snapshot, int nout_gals)
 {
   // Thin wrapper round find_HII_bubbles
 
@@ -411,7 +411,7 @@ void call_find_HII_bubbles(int snapshot, int nout_gals, timer_info* timer)
   mlog("Calling find_HII_bubbles", MLOG_OPEN | MLOG_TIMERSTART);
 
   // Call find_HII_bubbles
-  find_HII_bubbles(snapshot, timer);
+  find_HII_bubbles(snapshot);
 
   mlog("global quantities = volume-weighted VS mass-weighted", MLOG_MESG);
   mlog("xH = %g VS %g", MLOG_MESG, grids->volume_weighted_global_xH, grids->mass_weighted_global_xH);
@@ -455,7 +455,7 @@ void call_find_HII_bubbles(int snapshot, int nout_gals, timer_info* timer)
   mlog("...done", MLOG_CLOSE | MLOG_TIMERSTOP);
 }
 
-void call_ComputeTs(int snapshot, int nout_gals, timer_info* timer)
+void call_ComputeTs(int snapshot, int nout_gals)
 {
   // Thin wrapper round ComputeTs
 
@@ -501,7 +501,7 @@ void call_ComputeTs(int snapshot, int nout_gals, timer_info* timer)
   // Call Compute Ts
   mlog("Calling ComputeTs", MLOG_OPEN | MLOG_TIMERSTART);
 
-  ComputeTs(snapshot, timer);
+  ComputeTs(snapshot);
   mlog("...done", MLOG_CLOSE | MLOG_TIMERSTOP);
 }
 
