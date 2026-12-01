@@ -59,12 +59,20 @@ the run and the time spent closing files and writing the master file. The same s
 printed at the end of the log. Runs driven as a library for parameter inference (`FlagMCMC`)
 record no timings.
 
+The column names are the first line that is not a comment, so skip the comment lines before
+reading the table (`names=True` alone would take the names from the first comment line):
+
 ```python
 import numpy as np
 
-t = np.genfromtxt("output/meraxes_timings.txt", names=True)
+with open("output/meraxes_timings.txt") as f:
+    lines = [line for line in f if not line.startswith("#")]
+t = np.genfromtxt(lines, names=True)
 print(t["snapshot"], t["galaxies_max"], t["igm_max"])
 ```
+
+[Performance](performance.md) shows these timings for three runs and how each phase scales
+with the number of ranks.
 
 ### Metadata and units
 
