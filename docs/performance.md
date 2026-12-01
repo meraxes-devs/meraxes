@@ -7,14 +7,16 @@ Every run records the wall-clock time of each phase at every snapshot in `<FileN
 | Run | Box | Particles | Particle mass | Snapshots | Merger trees | IGM grid |
 | --- | --- | --- | --- | --- | --- | --- |
 | L210 | 210 *h*⁻¹ cMpc | 4320³ | 9.95 × 10⁶ *h*⁻¹ M☉ | 120, *z* = 30 to 5 | Genesis L210_N4320 trees from VELOCIraptor and TreeFrog: 6.2 × 10⁸ halo entries, 52 GB read | 512³ |
-| L210_AUG | 210 *h*⁻¹ cMpc | 4320³ | 9.95 × 10⁶ *h*⁻¹ M☉ | 120, *z* = 30 to 5 | The L210 trees augmented to the atomic-cooling limit with darkforest ([Qiu et al. 2021](https://doi.org/10.1093/mnras/staa3261); {ref}`Balu et al. 2023 <ref-balu2023>`): 3.9 × 10⁹ halo entries, 308 GB read | 512³ |
+| L210_AUG | 210 *h*⁻¹ cMpc | 4320³, effectively 10374³ | 9.95 × 10⁶ *h*⁻¹ M☉, effectively 7.2 × 10⁵ *h*⁻¹ M☉ | 120, *z* = 30 to 5 | The L210 trees augmented to the atomic-cooling limit with darkforest ([Qiu et al. 2021](https://doi.org/10.1093/mnras/staa3261); {ref}`Balu et al. 2023 <ref-balu2023>`): 3.9 × 10⁹ halo entries, 308 GB read | 512³ |
 | L10 | 10 *h*⁻¹ cMpc | 2048³ | 9.94 × 10³ *h*⁻¹ M☉ | 76, *z* = 30 to 10 | L10_N2048 from the test-data record ([doi:10.5281/zenodo.23281409](https://doi.org/10.5281/zenodo.23281409)), from VELOCIraptor and TreeFrog: 9.5 × 10⁷ halo entries, 8 GB read | 128³ |
+
+The augmentation adds the haloes the N-body simulation cannot resolve, down to the atomic-cooling limit: the smallest haloes in L210_AUG have 6 × 10⁷ M☉ at *z* ≈ 12.5, against 3 × 10⁸ M☉ (20 particles) in L210. This gives L210_AUG the halo mass resolution of a simulation of the same volume with 10374³ particles of 7.2 × 10⁵ *h*⁻¹ M☉.
 
 All three runs use the same model parameters: the defaults, the calibrated `Genesis_L210_N4320.par` simulation file (with each box's own simulation lines) and the full 21-cm calculation, i.e. the spin temperature (`Flag_IncludeSpinTemp 1`), the brightness temperature with peculiar velocities (`Flag_Compute21cmBrightTemp 1`, `Flag_IncludePecVelsFor21cm 2`), power spectra (`Flag_ComputePS 1`) and the light-cone (`Flag_ConstructLightcone 1`). L210 and L210_AUG write galaxies and grids at 36 snapshots (48, 58, 75, 82, 86 and 89 to 119); L10 writes them at 48, 58 and 75.
 
 **Hardware.** Each run had one hugemem node of Gadi at NCI Australia to itself: two Intel Xeon Platinum 8268 processors (Cascade Lake, 24 cores each at 2.9 GHz) and 1.5 TB of memory. MPI ranks were bound to cores (`mpirun --bind-to core`). The merger trees and grids were read from, and the output written to, the shared Lustre file system.
 
-**Build.** Release (`-march=native -ffast-math`) with GCC 11.1, Open MPI 4.0.7, HDF5 1.10.5, FFTW 3.3.8 and GSL 2.6, without `USE_MINI_HALOS` and `CALC_MAGS`.
+**Build.** Meraxes at commit [`7b2fa6b2`](https://github.com/meraxes-devs/meraxes/commit/7b2fa6b262cc103c31b55625f527617ee01126de), the one that added the timings file, with no local changes (as recorded in each output's `gitdiff`). Release (`-march=native -ffast-math`) with GCC 11.1, Open MPI 4.0.7, HDF5 1.10.5, FFTW 3.3.8 and GSL 2.6, without `USE_MINI_HALOS` and `CALC_MAGS`.
 
 ## Where the time goes
 
