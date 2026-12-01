@@ -7,10 +7,10 @@ Every run records the wall-clock time of each phase at every snapshot in `<FileN
 | Run | Box | Particles | Particle mass | Snapshots | Merger trees | IGM grid |
 | --- | --- | --- | --- | --- | --- | --- |
 | L210 | 210 *h*⁻¹ cMpc | 4320³ | 9.95 × 10⁶ *h*⁻¹ M☉ | 120, *z* = 30 to 5 | Genesis L210_N4320 trees from VELOCIraptor and TreeFrog: 6.2 × 10⁸ halo entries, 52 GB read | 512³ |
-| L210_aug | 210 *h*⁻¹ cMpc | 4320³ | 9.95 × 10⁶ *h*⁻¹ M☉ | 120, *z* = 30 to 5 | The L210 trees augmented to the atomic-cooling limit with darkforest ([Qiu et al. 2021](https://doi.org/10.1093/mnras/staa3261); {ref}`Balu et al. 2023 <ref-balu2023>`): 3.9 × 10⁹ halo entries, 308 GB read | 512³ |
+| L210_AUG | 210 *h*⁻¹ cMpc | 4320³ | 9.95 × 10⁶ *h*⁻¹ M☉ | 120, *z* = 30 to 5 | The L210 trees augmented to the atomic-cooling limit with darkforest ([Qiu et al. 2021](https://doi.org/10.1093/mnras/staa3261); {ref}`Balu et al. 2023 <ref-balu2023>`): 3.9 × 10⁹ halo entries, 308 GB read | 512³ |
 | L10 | 10 *h*⁻¹ cMpc | 2048³ | 9.94 × 10³ *h*⁻¹ M☉ | 76, *z* = 30 to 10 | L10_N2048 from the test-data record ([doi:10.5281/zenodo.23281409](https://doi.org/10.5281/zenodo.23281409)), from VELOCIraptor and TreeFrog: 9.5 × 10⁷ halo entries, 8 GB read | 128³ |
 
-All three runs use the same model parameters: the defaults, the calibrated `Genesis_L210_N4320.par` simulation file (with each box's own simulation lines) and the full 21-cm calculation, i.e. the spin temperature (`Flag_IncludeSpinTemp 1`), the brightness temperature with peculiar velocities (`Flag_Compute21cmBrightTemp 1`, `Flag_IncludePecVelsFor21cm 2`), power spectra (`Flag_ComputePS 1`) and the light-cone (`Flag_ConstructLightcone 1`). L210 and L210_aug write galaxies and grids at 36 snapshots (48, 58, 75, 82, 86 and 89 to 119); L10 writes them at 48, 58 and 75.
+All three runs use the same model parameters: the defaults, the calibrated `Genesis_L210_N4320.par` simulation file (with each box's own simulation lines) and the full 21-cm calculation, i.e. the spin temperature (`Flag_IncludeSpinTemp 1`), the brightness temperature with peculiar velocities (`Flag_Compute21cmBrightTemp 1`, `Flag_IncludePecVelsFor21cm 2`), power spectra (`Flag_ComputePS 1`) and the light-cone (`Flag_ConstructLightcone 1`). L210 and L210_AUG write galaxies and grids at 36 snapshots (48, 58, 75, 82, 86 and 89 to 119); L10 writes them at 48, 58 and 75.
 
 **Hardware.** Each run had one hugemem node of Gadi at NCI Australia to itself: two Intel Xeon Platinum 8268 processors (Cascade Lake, 24 cores each at 2.9 GHz) and 1.5 TB of memory. MPI ranks were bound to cores (`mpirun --bind-to core`). The merger trees and grids were read from, and the output written to, the shared Lustre file system.
 
@@ -20,11 +20,11 @@ All three runs use the same model parameters: the defaults, the calibrated `Gene
 
 The timings file splits each snapshot into the phases `input`, `galaxies`, `igm`, `output`, `wait` and `other`. The figures split two of them further with the timers that rank 0 prints in the log: input into the merger trees (`read_halos`, including `select_forests()`) and the density and velocity grids (`read_grid`), and the IGM into building the source grids from the galaxies, the spin temperature (`ComputeTs`) and the ionization (`find_HII_bubbles`). *Other* holds the rest of the IGM (feedback onto the galaxies, 21-cm brightness temperature, power spectra and light-cone), the time ranks spend waiting for each other at phase boundaries, and everything else.
 
-![Wall-clock time of each phase per snapshot and cumulative, for L210_aug, L210 and L10 on 48 ranks](_static/performance-phases.png)
+![Wall-clock time of each phase per snapshot and cumulative, for L210_AUG, L210 and L10 on 48 ranks](_static/performance-phases.png)
 
 Time per snapshot (top) and cumulative (bottom) on 48 ranks, the maximum over ranks. Output is drawn only at the output snapshots. Each title gives the run's wall-clock time and the peak memory of its job.
 
-| Phase | L210_aug | L210 | L10 |
+| Phase | L210_AUG | L210 | L10 |
 | --- | ---: | ---: | ---: |
 | Input: trees | 2,167 s (12%) | 485 s (3%) | 28 s (18%) |
 | Input: grids | 261 s (1%) | 456 s (3%) | 0.9 s (0.6%) |
@@ -37,12 +37,12 @@ Time per snapshot (top) and cumulative (bottom) on 48 ranks, the maximum over ra
 | **Total** | **18,193 s (5.05 h)** | **15,345 s (4.26 h)** | **150 s** |
 | Memory | 771 GB | 503 GB | 47 GB |
 
-- **The IGM calculation dominates.** On the 512³ grid the ionization takes about 60 s and the spin temperature 25 to 40 s per snapshot, at every redshift. Their cost is set by the grid, not by the galaxies, so they are the same in L210 and L210_aug, and together they take two-thirds (L210_aug) to three-quarters (L210) of the run.
-- **The galaxy physics is cheap:** 0.3% of L210 and 2% of L210_aug, growing with the number of galaxies.
-- **Reading the merger trees grows with the number of haloes.** In L210 it goes from 0.02 s per snapshot at *z* ≈ 20 to 15 s at *z* = 5. L210_aug has six times as many haloes; there it reaches 40 s per snapshot and 12% of the run. The spike at the first snapshot with haloes is `select_forests()` (53 to 84 s), which assigns the forests to ranks once.
+- **The IGM calculation dominates.** On the 512³ grid the ionization takes about 60 s and the spin temperature 25 to 40 s per snapshot, at every redshift. Their cost is set by the grid, not by the galaxies, so they are the same in L210 and L210_AUG, and together they take two-thirds (L210_AUG) to three-quarters (L210) of the run.
+- **The galaxy physics is cheap:** 0.3% of L210 and 2% of L210_AUG, growing with the number of galaxies.
+- **Reading the merger trees grows with the number of haloes.** In L210 it goes from 0.02 s per snapshot at *z* ≈ 20 to 15 s at *z* = 5. L210_AUG has six times as many haloes; there it reaches 40 s per snapshot and 12% of the run. The spike at the first snapshot with haloes is `select_forests()` (53 to 84 s), which assigns the forests to ranks once.
 - **Output** takes 36 to 55 s at each output snapshot, mostly for the 512³ grids (about 11 GB per output snapshot, against under 3 GB of galaxies), so its share grows with the number of output snapshots.
 
-**Runs without the IGM calculation.** The 21-cm calculation can be switched off when it is not needed: `Flag_IncludeSpinTemp 0` skips the spin temperature, and `Flag_PatchyReion 0` skips the grid calculation altogether, with the reionization feedback on galaxies then taken from a global prescription (`Flag_ReionizationModifier`, see [Model parameters](inputs.md#model-parameters)). Reading the merger trees then dominates: in L210_aug it already takes 5.6 times as long as the galaxy physics.
+**Runs without the IGM calculation.** The 21-cm calculation can be switched off when it is not needed: `Flag_IncludeSpinTemp 0` skips the spin temperature, and `Flag_PatchyReion 0` skips the grid calculation altogether, with the reionization feedback on galaxies then taken from a global prescription (`Flag_ReionizationModifier`, see [Model parameters](inputs.md#model-parameters)). Reading the merger trees then dominates: in L210_AUG it already takes 5.6 times as long as the galaxy physics.
 
 ## Strong scaling
 
@@ -83,5 +83,5 @@ Median time of each phase in seconds:
 
 - **Step timers.** The tree, grid, source-grid, spin-temperature and ionization times come from rank 0's log timers, while the phases in the timings file are the maximum over ranks. The difference is counted in *other*.
 - **Setup.** In these runs `RecombinationDir` had no cached `recombination_tables.h5`, so every run rebuilt the recombination tables before the first snapshot: 476 s on one rank and 14 s on 48. Runs normally load the cached tables, so the scaling leaves the setup out.
-- **Shared file system.** The L10 tree file sits on a single Lustre stripe, and a node keeps it in its page cache after a job has read it. The first job on each node read it from disk (37 to 104 s of input instead of about 30 s), more slowly while other jobs read the same file. These reads give the wide bars on input in the scaling figure; output, written to the same file system, varies by up to a third between repeats. The medians come from runs that found the file cached, except at 2 and 4 ranks, where all three repeats read it from disk. L210 and L210_aug read their trees from disk.
+- **Shared file system.** The L10 tree file sits on a single Lustre stripe, and a node keeps it in its page cache after a job has read it. The first job on each node read it from disk (37 to 104 s of input instead of about 30 s), more slowly while other jobs read the same file. These reads give the wide bars on input in the scaling figure; output, written to the same file system, varies by up to a third between repeats. The medians come from runs that found the file cached, except at 2 and 4 ranks, where all three repeats read it from disk. L210 and L210_AUG read their trees from disk.
 - **L10 velocities.** The L10 grids have no velocity fields, so the `Vz` read fails in these runs (which use `Flag_IncludePecVelsFor21cm 2` for all boxes) and the L10 21-cm maps are not physical. The timings are not affected.
