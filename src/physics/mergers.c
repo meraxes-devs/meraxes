@@ -128,6 +128,12 @@ static void merger_driven_starburst(galaxy_t* parent, double merger_ratio, int s
       double new_metals;
       double m_remnant;
 
+#if USE_MINI_HALOS
+      // The burst forms from the merged cold gas, whose metallicity can lie on the
+      // other side of ZCrit from the parent's gas when the parent was last classified.
+      set_population_from_cold_gas(parent);
+#endif
+
       contemporaneous_supernova_feedback(
         parent, &burst_mass, snapshot, &m_reheat, &m_eject, &m_recycled, &m_remnant, &new_metals);
       // update the baryonic reservoirs (note that the order we do this in will change the result!)
@@ -256,8 +262,9 @@ void merge_with_target(galaxy_t* gal, int* dead_gals, int snapshot)
   parent->MergerBurstMass += gal->MergerBurstMass;
 
 #if USE_MINI_HALOS
-  // If I have a Merger between Pop III and Pop II the result is a Pop. II. Actually I should compute metallicity
-  // TODO: this could be improved in the future!
+  // The merged galaxy's population follows the metallicity of its merged cold gas:
+  // merger_driven_starburst reclassifies it before a burst, and evolve_galaxies before
+  // its next in-situ star formation.
 
   if (gal->RmetalBubble > parent->RmetalBubble) {
 

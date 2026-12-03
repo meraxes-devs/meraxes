@@ -37,7 +37,6 @@ int evolve_galaxies(fof_group_t* fof_group, int snapshot, int NGal, int NFof)
   int NSteps = run_globals.params.NSteps;
   bool Flag_IRA = (bool)(run_globals.params.physics.Flag_IRA);
 #if USE_MINI_HALOS
-  double DiskMetallicity; // Need this to compute the internal enrichment in a more accurate way
   bool Flag_Metals = (bool)(run_globals.params.Flag_IncludeMetalEvo);
 #endif
 
@@ -107,12 +106,7 @@ int evolve_galaxies(fof_group_t* fof_group, int snapshot, int NGal, int NFof)
               previous_merger_driven_BH_growth(gal, snapshot);
 
 #if USE_MINI_HALOS
-            DiskMetallicity = calc_metallicity(
-              gal->ColdGas, gal->MetalsColdGas); // A more accurate way to account for the internal enrichment!
-            if ((DiskMetallicity / 0.01) > run_globals.params.physics.ZCrit)
-              gal->Galaxy_Population = 2;
-            else
-              gal->Galaxy_Population = 3;
+            set_population_from_cold_gas(gal);
 #endif
 
             insitu_star_formation(gal, snapshot);

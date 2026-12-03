@@ -781,6 +781,11 @@ The absorption cross-section vanishes below 0.03 keV and at or above 10 keV.
 \qquad Z_{\rm cold}=\frac{M_{Z,\rm cold}}{M_{\rm cold}}.
 ```
 
+The population is assigned before every star-formation event from the cold gas the
+stars form from: before in-situ star formation in each step, and before a
+merger-driven burst from the merged cold gas. It can therefore change in either
+direction, for example back to Pop. III when pristine gas dilutes the disc.
+
 *References:* {ref}`Ventura et al. (2024), §2 <ref-ventura2024>`.
 
 ```{math}

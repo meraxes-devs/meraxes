@@ -295,7 +295,9 @@ Test(star_forming_metallicity, popiii_episodes_do_not_change_popii_birth_abundan
 }
 #endif
 
-Test(star_forming_metallicity, merger_starburst_records_birth_abundance_before_feedback)
+// Lets mergers trigger bursts with finite Pop. II SN feedback. Two galaxies that each
+// formed 1.0 of stars from 2.0 of gas then merge with a burst of half the merged gas, 1.0.
+static void enable_merger_bursts(galaxy_t* parent, fof_group_t* fof, halo_t* halo)
 {
   physics_params_t* params = &run_globals.params.physics;
   params->MinMergerStellarMass = 0.0;
@@ -312,14 +314,18 @@ Test(star_forming_metallicity, merger_starburst_records_birth_abundance_before_f
   for (int i = 0; i < NMETAL; i++)
     energy_tables_working[0][i] = 1.0;
 
+  fof->Vvir = parent->Vvir = parent->Vmax = 100.0;
+  halo->FOFGroup = fof;
+  parent->Halo = halo;
+}
+
+Test(star_forming_metallicity, merger_starburst_records_birth_abundance_before_feedback)
+{
   galaxy_t parent = make_galaxy(2.0, 0.01, 1.0);
   galaxy_t satellite = make_galaxy(2.0, 0.03, 0.5);
   fof_group_t fof = { 0 };
   halo_t halo = { 0 };
-
-  fof.Vvir = parent.Vvir = parent.Vmax = 100.0;
-  halo.FOFGroup = &fof;
-  parent.Halo = &halo;
+  enable_merger_bursts(&parent, &fof, &halo);
 
   update_reservoirs_from_sf(&parent, 1.0, 1, INSITU);
   update_reservoirs_from_sf(&satellite, 1.0, 1, INSITU);
@@ -337,6 +343,53 @@ Test(star_forming_metallicity, merger_starburst_records_birth_abundance_before_f
   cr_expect_float_eq(parent.XrayWeightedGSM, g(0.01) + g(0.03) + g(0.02), 1e-14);
   cr_expect_float_eq(parent.MetalsColdGas / parent.ColdGas, 0.025, 1e-14);
 }
+
+#if USE_MINI_HALOS
+// The population follows the cold-gas metallicity both ways: gas diluted below ZCrit
+// makes a Pop. II galaxy Pop. III again.
+Test(star_forming_metallicity, population_follows_cold_gas_metallicity)
+{
+  run_globals.params.physics.ZCrit = 1e-4; // a metal mass fraction of 1e-6
+  galaxy_t gal = make_galaxy(1.0, 2e-6, 1.0);
+  gal.Galaxy_Population = 3;
+  set_population_from_cold_gas(&gal);
+  cr_expect_eq(gal.Galaxy_Population, 2);
+
+  gal.MetalsColdGas = 0.5e-6;
+  set_population_from_cold_gas(&gal);
+  cr_expect_eq(gal.Galaxy_Population, 3);
+}
+
+// A merger burst forms stars of the population of the merged gas, not of the parent's
+// gas before the merger.
+Test(star_forming_metallicity, merger_starburst_follows_population_of_merged_gas)
+{
+  run_globals.params.physics.ZCrit = 1e-4;
+  galaxy_t parent = make_galaxy(2.0, 0.0, 1.0);
+  galaxy_t satellite = make_galaxy(2.0, 0.03, 0.5);
+  parent.Galaxy_Population = 3;
+  fof_group_t fof = { 0 };
+  halo_t halo = { 0 };
+  enable_merger_bursts(&parent, &fof, &halo);
+
+  update_reservoirs_from_sf(&parent, 1.0, 1, INSITU);
+  update_reservoirs_from_sf(&satellite, 1.0, 1, INSITU);
+  satellite.MergerTarget = &parent;
+  int dead = 0;
+  merge_with_target(&satellite, &dead, 1);
+
+  // The pristine parent formed Pop. III stars; the burst forms Pop. II stars from the
+  // merged gas at Z = 0.015.
+  cr_expect_eq(parent.Galaxy_Population, 2);
+  cr_expect_float_eq(parent.MergerBurstMass, 1.0, 1e-14);
+  cr_expect_float_eq(parent.SfrIII, 1.0, 1e-14);
+  cr_expect_float_eq(parent.GrossStellarMassIII, 1.0, 1e-14);
+  cr_expect_float_eq(parent.Sfr, 3.0, 1e-14);
+  cr_expect_float_eq(parent.GrossStellarMass, 2.0, 1e-14);
+  expect_loiii(parent.LOIII, loiii_of(2.0, 0.03) + loiii_of(1.0, 0.015));
+  cr_expect_float_eq(parent.XrayWeightedSfr, 2.0 * g(0.03) + g(0.015), 1e-14);
+}
+#endif
 
 // With the empirical relation the weighted sources must reproduce Sfr and
 // GrossStellarMass bit for bit, so Flag_UseXrayMetallicity=0 runs are unchanged.
