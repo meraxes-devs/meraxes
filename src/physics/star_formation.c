@@ -37,6 +37,18 @@ static void backfill_ghost_star_formation(galaxy_t* gal, double m_stars, double 
   }
 }
 
+#if USE_MINI_HALOS
+// Classifies the stars the galaxy forms next by the metallicity of its cold gas: Pop. II
+// above ZCrit (in units of a metal mass fraction of 0.01), Pop. III otherwise. Cooling,
+// feedback and mergers change this metallicity, in either direction, so it is called
+// before every star-formation event: in-situ star formation and merger-driven bursts.
+void set_population_from_cold_gas(galaxy_t* gal)
+{
+  const double metallicity = calc_metallicity(gal->ColdGas, gal->MetalsColdGas);
+  gal->Galaxy_Population = (metallicity / 0.01 > run_globals.params.physics.ZCrit) ? 2 : 3;
+}
+#endif
+
 void update_reservoirs_from_sf(galaxy_t* gal, double new_stars, int snapshot, SFtype type)
 {
   if (new_stars > 0) {

@@ -22,6 +22,9 @@ extern "C"
 {
 #endif
 
+#if USE_MINI_HALOS
+  void set_population_from_cold_gas(struct galaxy_t* gal);
+#endif
   void update_reservoirs_from_sf(struct galaxy_t* gal, double new_stars, int snapshot, SFtype type);
   void insitu_star_formation(struct galaxy_t* gal, int snapshot);
   double pressure_dependent_star_formation(struct galaxy_t* gal, int snapshot);
