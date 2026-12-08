@@ -4,7 +4,7 @@
 // Disc state needed by the ionization parameter (not by the luminosity).
 static bool has_valid_disc_state(const galaxy_t* gal)
 {
-  return gal->ColdGas > 0.0 && gal->Mvir > 0.0 && gal->DiskScaleLength > 0.0 && gal->Rvir > 0.0 && gal->dt > 0.0 &&
+  return gal->ColdGas > 0.0 && gal->Mvir > 0.0 && gal->DiskScaleLength > 0.0 && gal->dt > 0.0 &&
          gal->Vmax > 0.0 && gal->StellarMass >= 0.0 && gal->Mcool >= 0.0 && gal->Spin > 0.0;
 }
 
@@ -20,15 +20,6 @@ static double clamp_non_finite(double value)
 // Outside it the temperature stays at its value at the nearest end.
 #define OIII_TEMPERATURE_FIT_Z_MIN 0.016
 #define OIII_TEMPERATURE_FIT_Z_MAX 1.6
-
-void set_OIII_coeffs(void)
-{
-  // sqrt(2 pi hbar^4 / (k m_e^3)) = 8.63e-6 cm^3 s^-1 K^1/2
-  run_globals.loiii_params.excitation_prefactor =
-    sqrt(2.0 * M_PI * pow(HBAR_SI, 4) / (BOLTZMANN_SI * pow(ELECTRON_MASS_SI, 3))) * 1e6;
-  run_globals.loiii_params.oxygen_abundance_over_z_sun = (pow(10.0, 8.69) / 1e12) / Z_SUN;
-  run_globals.loiii_params.branching_ratio = LOIII_A32 / (LOIII_A32 + LOIII_A31);
-}
 
 // Electron temperature [K] of HII regions in gas of this metallicity, from the
 // Yang et al. (2023) fit T4 = 0.824 x^2 + 0.101 x + 1.08 with x = log10(Z / Z_sun).
@@ -51,7 +42,7 @@ double case_b_recombination_coefficient(double temperature)
 double oiii_excitation_rate(double temperature)
 {
   const double t4 = temperature / 1e4;
-  const double prefactor = run_globals.loiii_params.excitation_prefactor / sqrt(temperature);
+  const double prefactor = LOIII_EXCITATION_PREFACTOR / sqrt(temperature);
   const double k03 = prefactor * 0.243 * pow(t4, 0.120 + 0.031 * log(t4)) * exp(-29169.0 / temperature);
   const double k04 = prefactor * 0.0321 * pow(t4, 0.118 + 0.057 * log(t4)) * exp(-62134.0 / temperature);
   return k03 + k04 * (LOIII_A43 / (LOIII_A43 + LOIII_A41));
@@ -93,10 +84,12 @@ static double event_ionization_param(const galaxy_t* gal,
   const double sn_velocity_cms_sq_norm =
     pow((2.0 * sn_rate_surface_density * 0.03 * EnergySN) / density, 2.0 / 3.0) / COLD_GAS_SOUND_SPEED_CMS_SQ;
 
-  const double disk_to_virial_ratio = pow(gal->DiskScaleLength / gal->Rvir, 3);
-  const double delta_inv = (gal->Mvir * disk_to_virial_ratio + gal->ColdGas + gal->StellarMass) / gal->ColdGas;
-  const double toomre_q_sq = 0.98 * pow(delta_inv, 2) *
-                             (COLD_GAS_SOUND_SPEED_CMS_SQ / pow(1.4 * gal->Vmax * units->UnitVelocity_in_cm_per_s, 2));
+  // Dynamical mass within the disc scale length, M_rd = V_d^2 R_d / G with
+  // V_d = 1.4 Vmax; delta_inv = M_rd / M_cold is the inverse cold-gas fraction.
+  const double disc_velocity_cms_sq = pow(1.4 * gal->Vmax * units->UnitVelocity_in_cm_per_s, 2);
+  const double dynamical_mass_g = disc_velocity_cms_sq * gal->DiskScaleLength * length_unit_cm / GRAVITY;
+  const double delta_inv = dynamical_mass_g / cold_gas_mass_g;
+  const double toomre_q_sq = 0.98 * pow(delta_inv, 2) * (COLD_GAS_SOUND_SPEED_CMS_SQ / disc_velocity_cms_sq);
   const double cooling_rate_gs = gal->Mcool / gal->dt * rate_unit_gs;
   const double accretion_velocity_cms_sq_norm =
     pow((0.6 * GRAVITY * cooling_rate_gs * toomre_q_sq) / 2.94, 2.0 / 3.0) / COLD_GAS_SOUND_SPEED_CMS_SQ;
@@ -136,11 +129,11 @@ void compute_LOIII(galaxy_t* gal, double sfr, double metallicity, int snapshot)
   // rates, follows the metallicity of the gas the stars form from.
   const double temperature = oiii_electron_temperature(metallicity);
   const double alpha_b = case_b_recombination_coefficient(temperature);
-  const double oiii_volume_fraction = 0.8;
+  const double oiii_volume_fraction = 0.96; // V_OIII / V_HII
   // Scaled by 1e-40 so gal->LOIII is stored in units of 1e40 erg/s (matches
   // galaxy_output_t.LOIII).
-  const double loiii = clamp_non_finite(run_globals.loiii_params.oxygen_abundance_over_z_sun * metallicity *
-                                        oiii_excitation_rate(temperature) * run_globals.loiii_params.branching_ratio *
+  const double loiii = clamp_non_finite(LOIII_OXYGEN_ABUNDANCE_OVER_Z_SUN * metallicity *
+                                        oiii_excitation_rate(temperature) * LOIII_BRANCHING_RATIO *
                                         (photon_rate / alpha_b) * PLANCK * nu32 * oiii_volume_fraction * 1e-40);
   if (loiii <= 0.0)
     return;
