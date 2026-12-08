@@ -944,13 +944,6 @@ typedef struct mag_params_t
 } mag_params_t;
 #endif
 
-typedef struct loiii_params_t
-{
-  double oxygen_abundance_over_z_sun;
-  double excitation_prefactor; //!< sqrt(2 pi hbar^4 / (k m_e^3)) [cm^3 s^-1 K^1/2]
-  double branching_ratio;
-} loiii_params_t;
-
 //! Global variables which will will be passed around
 typedef struct run_globals_t
 {
@@ -994,7 +987,6 @@ typedef struct run_globals_t
   double G;
   double Csquare;
   double EddingtonTimescale;
-  loiii_params_t loiii_params;
   // PopIII stuff
 
   double IMFnorm;

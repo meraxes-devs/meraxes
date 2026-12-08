@@ -16,7 +16,6 @@
 #include "XRayHeatingFunctions.h"
 #include "parse_paramfile.h"
 #include "physics/blackhole_feedback.h"
-#include "physics/emission_lines.h"
 #include "read_halos.h"
 #include "recombinations.h"
 #include "reionization.h"
@@ -265,9 +264,6 @@ void init_meraxes()
 
   // set the units
   set_units();
-
-  // [O III] coefficients that do not depend on the HII-region temperature.
-  set_OIII_coeffs();
 
   // init the stdlib random number generator (for CN exceptions only)
   srand((unsigned)time(NULL));

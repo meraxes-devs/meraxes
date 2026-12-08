@@ -49,7 +49,6 @@ static void setup_loiii(void)
 {
   reset_run_globals();
   configure_default_units_and_params();
-  set_OIII_coeffs();
   run_globals.params.physics.ReionNionPhotPerBary = 4000.0;
 
   static double zz[] = { 7.0 };
@@ -58,17 +57,15 @@ static void setup_loiii(void)
 
 TestSuite(emission_lines);
 
-Test(emission_lines, set_OIII_coeffs_sets_abundance_branching_ratio_and_prefactor)
+Test(emission_lines, oiii_constants_match_abundance_branching_ratio_and_prefactor)
 {
-  reset_run_globals();
-  set_OIII_coeffs();
-
   const double oxygen_abundance = pow(10.0, 8.69 - 12.0) / 0.0134;
-  cr_expect_float_eq(run_globals.loiii_params.oxygen_abundance_over_z_sun, oxygen_abundance, 1e-12 * oxygen_abundance);
-  // A(5007) / (A(5007) + A(4959)) = 0.745 (NIST)
-  cr_expect_float_eq(run_globals.loiii_params.branching_ratio, 1.81e-2 / (1.81e-2 + 6.21e-3), 1e-14);
+  cr_expect_float_eq(LOIII_OXYGEN_ABUNDANCE_OVER_Z_SUN, oxygen_abundance, 1e-12 * oxygen_abundance);
+  // A(5007) / (A(5007) + A(4959)) = 0.745 (NIST, M1 + E2)
+  const double branching_ratio = (1.81e-2 + 3.52e-5) / (1.81e-2 + 3.52e-5 + 6.21e-3 + 4.57e-6);
+  cr_expect_float_eq(LOIII_BRANCHING_RATIO, branching_ratio, 1e-14);
   // h^2 / (2 pi m_e)^(3/2) / sqrt(k) = 8.629e-6 cm^3 s^-1 K^1/2
-  cr_expect_float_eq(run_globals.loiii_params.excitation_prefactor, 8.629e-6, 1e-3 * 8.629e-6);
+  cr_expect_float_eq(LOIII_EXCITATION_PREFACTOR, 8.629e-6, 1e-3 * 8.629e-6);
 }
 
 // The Yang et al. (2023) fit, held at its values at 0.016 and 1.6 Z_sun outside them.
@@ -120,7 +117,7 @@ Test(emission_lines, compute_LOIII_valid_event_gives_finite_positive_outputs)
 
 // The normalization written out with textbook constants rather than the code's
 // macros: 1 Msun/yr forming stars from solar-metallicity gas (T = 1.08e4 K) with
-// 6000 ionizing photons per stellar baryon gives L[O III] 5007 = 1.466e42 erg/s.
+// 6000 ionizing photons per stellar baryon gives L[O III] 5007 = 1.759e42 erg/s.
 // The constants differ from the code's in the 4th or 5th digit, so this pins every
 // factor but not their rounding.
 Test(emission_lines, compute_LOIII_matches_independent_normalization)
@@ -152,13 +149,13 @@ Test(emission_lines, compute_LOIII_matches_independent_normalization)
     8.629e-6 / sqrt(temperature) * 0.243 * pow(t4, 0.120 + 0.031 * log(t4)) * exp(-29169.0 / temperature);
   const double q_1s0 = 8.629e-6 / sqrt(temperature) * 0.0321 * pow(t4, 0.118 + 0.057 * log(t4)) *
                        exp(-62134.0 / temperature) * 1.71 / (1.71 + 0.215);
-  const double branching_5007 = 1.81e-2 / (1.81e-2 + 6.21e-3);
+  const double branching_5007 = (1.81e-2 + 3.52e-5) / (1.81e-2 + 3.52e-5 + 6.21e-3 + 4.57e-6);
   const double photon_energy = 6.62607e-27 * 2.99792458e10 / 5008e-8; // [erg]
   const double expected_erg_s = oxygen_over_hydrogen * emission_measure * (q_1d2 + q_1s0) * branching_5007 *
-                                photon_energy * 0.8; // [O III] fills 80% of the HII volume
+                                photon_energy * 0.96; // [O III] fills 96% of the HII volume
 
   cr_expect_float_eq(gal.LOIII, expected_erg_s / 1e40, 1e-3 * expected_erg_s / 1e40);
-  cr_expect_float_eq(gal.LOIII, 146.6, 0.1);
+  cr_expect_float_eq(gal.LOIII, 175.9, 0.1);
 }
 
 // The ionizing photon rate comes from the reionization parameter.
